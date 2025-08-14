@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Data Pembayaran - PT Protech Academy</title>
+  <style>
+    /* Mirip instruktur.html */
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #222d44;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    nav.sidebar {
+      width: 220px;
+      background: #222d44;
+      color: white;
+      min-height: 100vh;
+      padding: 20px 10px;
+      position: fixed;
+      top: 0;
+      left: 0;
+    }
+
+    nav.sidebar .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding-left: 10px;
+    }
+
+    nav.sidebar img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+    }
+
+    nav.sidebar h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    nav.sidebar a {
+      display: block;
+      padding: 12px 15px;
+      color: #ddd;
+      text-decoration: none;
+      margin-bottom: 8px;
+      border-radius: 5px;
+    }
+
+    nav.sidebar a.active,
+    nav.sidebar a:hover {
+      background: #5c77f2;
+      color: white;
+    }
+
+    main.content {
+      margin-left: 220px;
+      flex: 1;
+      padding: 25px 40px;
+      background: #222d44;
+      color: white;
+    }
+
+    h1 {
+      margin-top: 0;
+      color: white;
+    }
+
+    .form-box {
+      background: #2f3a5b;
+      padding: 15px 20px;
+      border-radius: 6px;
+      margin-bottom: 25px;
+      max-width: 600px;
+    }
+
+    .form-box input {
+      padding: 8px;
+      margin-right: 10px;
+      margin-bottom: 10px;
+      width: calc(33% - 12px);
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    .form-box button {
+      padding: 8px 16px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .toolbar {
+      margin-bottom: 20px;
+    }
+
+    .toolbar input {
+      padding: 8px;
+      width: 280px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      margin-right: 10px;
+    }
+
+    .toolbar button {
+      padding: 8px 14px;
+      background: #5c77f2;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 5px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #2f3a5b;
+    }
+
+    th, td {
+      padding: 10px;
+      border: 1px solid #444;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #1a243b;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    footer.footer {
+      height: 60px;
+      background-color: #222d44;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      margin-left: 220px;
+    }
+  </style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="logo-container">
+    <img src="logo.jpg" alt="Logo Protech" />
+    <h2>PT Protech Academy</h2>
+  </div>
+  <a href="dashboard.html">🏠 Dashboard</a>
+  <a href="instruktur.html">👨‍🏫 Data Instruktur</a>
+  <a href="siswa.html">👨‍🎓 Data Siswa</a>
+  <a href="pembayaran.html" class="active">💰 Pembayaran</a>
+  <a href="index.html">🔐 Logout</a>
+</nav>
+
+<main class="content">
+  <h1>Data Pembayaran</h1>
+
+  <div class="form-box">
+    <input type="text" id="namaSiswa" placeholder="Nama Siswa" required />
+    <input type="text" id="bulan" placeholder="Bulan (misal: Agustus)" required />
+    <input type="number" id="jumlah" placeholder="Jumlah Bayar (Rp)" required />
+    <button onclick="tambahPembayaran()">Tambah</button>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="cariPembayaran" placeholder="Cari pembayaran..." oninput="renderTabel()" />
+    <button onclick="cetakData()">Cetak</button>
+    <button onclick="eksporExcel()">Ekspor Excel</button>
+  </div>
+
+  <table id="tabelPembayaran">
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Nama Siswa</th>
+        <th>Bulan</th>
+        <th>Jumlah</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</main>
+
+<footer class="footer">
+  PT Protech Academy Binjai Semua hak cipta dilindungi. &copy; <span id="year"></span>
+</footer>
+
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+  let dataPembayaran = JSON.parse(localStorage.getItem('pembayaran')) || [];
+  let editIndex = -1;
+
+  function renderTabel() {
+    const keyword = document.getElementById('cariPembayaran').value.toLowerCase();
+    const tbody = document.querySelector('#tabelPembayaran tbody');
+    tbody.innerHTML = '';
+
+    dataPembayaran.forEach((item, index) => {
+      if (
+        item.nama.toLowerCase().includes(keyword) ||
+        item.bulan.toLowerCase().includes(keyword)
+      ) {
+        const tr = document.createElement('tr');
+
+        if (editIndex === index) {
+          // Baris dalam mode edit
+          tr.innerHTML = `
+            <td>${index + 1}</td>
+            <td><input type="text" id="editNama" value="${item.nama}" /></td>
+            <td><input type="text" id="editBulan" value="${item.bulan}" /></td>
+            <td><input type="number" id="editJumlah" value="${item.jumlah}" /></td>
+            <td>
+              <button id="btnSave">Save</button>
+              <button id="btnCancel">Cancel</button>
+            </td>
+          `;
+
+          tr.querySelector('#btnSave').addEventListener('click', () => {
+            const newNama = tr.querySelector('#editNama').value.trim();
+            const newBulan = tr.querySelector('#editBulan').value.trim();
+            const newJumlah = tr.querySelector('#editJumlah').value.trim();
+
+            if (!newNama || !newBulan || !newJumlah) {
+              alert('Semua field harus diisi!');
+              return;
+            }
+            if (isNaN(newJumlah) || Number(newJumlah) <= 0) {
+              alert('Jumlah harus angka positif!');
+              return;
+            }
+
+            dataPembayaran[index] = { nama: newNama, bulan: newBulan, jumlah: newJumlah };
+            localStorage.setItem('pembayaran', JSON.stringify(dataPembayaran));
+            editIndex = -1;
+            renderTabel();
+          });
+
+          tr.querySelector('#btnCancel').addEventListener('click', () => {
+            editIndex = -1;
+            renderTabel();
+          });
+
+        } else {
+          // Baris normal
+          tr.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${item.nama}</td>
+            <td>${item.bulan}</td>
+            <td>Rp ${parseInt(item.jumlah).toLocaleString()}</td>
+            <td>
+              <button onclick="mulaiEdit(${index})">Edit</button>
+              <button onclick="hapus(${index})">Hapus</button>
+            </td>
+          `;
+        }
+        tbody.appendChild(tr);
+      }
+    });
+  }
+
+  function tambahPembayaran() {
+    const nama = document.getElementById('namaSiswa').value.trim();
+    const bulan = document.getElementById('bulan').value.trim();
+    const jumlah = document.getElementById('jumlah').value.trim();
+
+    if (!nama || !bulan || !jumlah) return alert("Semua kolom wajib diisi!");
+    if (isNaN(jumlah) || Number(jumlah) <= 0) return alert("Jumlah bayar harus angka positif!");
+
+    dataPembayaran.push({ nama, bulan, jumlah });
+    localStorage.setItem('pembayaran', JSON.stringify(dataPembayaran));
+    document.getElementById('namaSiswa').value = '';
+    document.getElementById('bulan').value = '';
+    document.getElementById('jumlah').value = '';
+    renderTabel();
+  }
+
+  function hapus(index) {
+    if (confirm("Yakin ingin menghapus data ini?")) {
+      dataPembayaran.splice(index, 1);
+      localStorage.setItem('pembayaran', JSON.stringify(dataPembayaran));
+      if (editIndex === index) editIndex = -1;
+      renderTabel();
+    }
+  }
+
+  function mulaiEdit(index) {
+    editIndex = index;
+    renderTabel();
+  }
+
+  function cetakData() {
+    const win = window.open('', '', 'width=800,height=600');
+    win.document.write('<html><head><title>Data Pembayaran</title></head><body>');
+    win.document.write('<h1>Data Pembayaran</h1>');
+    win.document.write(document.getElementById('tabelPembayaran').outerHTML);
+    win.document.write('</body></html>');
+    win.document.close();
+    win.print();
+  }
+
+  function eksporExcel() {
+    const ws_data = [
+      ['No', 'Nama Siswa', 'Bulan', 'Jumlah'],
+      ...dataPembayaran.map((item, i) => [i + 1, item.nama, item.bulan, item.jumlah])
+    ];
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(ws_data);
+    XLSX.utils.book_append_sheet(wb, ws, 'Pembayaran');
+    XLSX.writeFile(wb, 'Data_Pembayaran.xlsx');
+  }
+
+  renderTabel();
+</script>
+
+</body>
+</html>
